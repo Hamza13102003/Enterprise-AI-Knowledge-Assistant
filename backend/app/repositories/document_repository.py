@@ -1,14 +1,20 @@
 # app/repositories/document_repository.py
 from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.models.document import Document
+
+
 class DocumentRepository:
     """
     Repository for document persistence.
     """
+
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
     async def create(
         self,
         *,
@@ -29,6 +35,7 @@ class DocumentRepository:
         self.session.add(document)
         await self.session.flush()
         return document
+
     async def mark_completed(
         self,
         document: Document,
@@ -39,6 +46,7 @@ class DocumentRepository:
         document.chunks_count = chunks_count
         await self.session.flush()
         return document
+
     async def mark_failed(
         self,
         document: Document,
@@ -46,6 +54,7 @@ class DocumentRepository:
         document.status = "failed"
         await self.session.flush()
         return document
+
     async def delete(
         self,
         document: Document,
@@ -55,6 +64,7 @@ class DocumentRepository:
         """
         await self.session.delete(document)
         await self.session.flush()
+
     async def list_documents(
         self,
         *,
@@ -70,6 +80,7 @@ class DocumentRepository:
             .order_by(Document.created_at.desc()),
         )
         return list(result.scalars().all())
+
     async def get_by_id(
         self,
         document_id: UUID,

@@ -55,8 +55,7 @@ class RAGRetriever:
         relevant_results = [
             result
             for result in results
-            if result.score >= settings.rag_relevance_threshold
-            and self._has_valid_payload(result)
+            if result.score >= settings.rag_relevance_threshold and self._has_valid_payload(result)
         ]
 
         # Highest-scoring evidence first.
@@ -79,9 +78,7 @@ class RAGRetriever:
 
             seen_chunk_ids.add(chunk_id)
 
-            chunks.append(
-                self._convert_result(result)
-            )
+            chunks.append(self._convert_result(result))
 
         return chunks
 
@@ -104,9 +101,7 @@ class RAGRetriever:
         )
 
         return all(
-            key in payload
-            and payload[key] is not None
-            and str(payload[key]).strip()
+            key in payload and payload[key] is not None and str(payload[key]).strip()
             for key in required_keys
         )
 
@@ -142,7 +137,4 @@ class RAGRetriever:
         if not chunks:
             return 0.0
 
-        return max(
-            chunk.score
-            for chunk in chunks
-        )
+        return max(chunk.score for chunk in chunks)

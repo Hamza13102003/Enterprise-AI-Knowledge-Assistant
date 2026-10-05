@@ -43,11 +43,7 @@ class OllamaLLMService:
             if not user:
                 return ""
 
-            final_prompt = (
-                f"{system}\n\n{user}"
-                if system
-                else user
-            )
+            final_prompt = f"{system}\n\n{user}" if system else user
 
         if not final_prompt:
             return ""
@@ -61,14 +57,10 @@ class OllamaLLMService:
             "options": {
                 "temperature": 0,
                 "num_predict": 150,
-
             },
         }
 
-        async with httpx.AsyncClient(
-            timeout=self.timeout
-        ) as client:
-
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 url,
                 json=payload,
@@ -81,9 +73,7 @@ class OllamaLLMService:
         response_text = data.get("response")
 
         if not isinstance(response_text, str):
-            raise ValueError(
-                "Ollama returned an invalid response."
-            )
+            raise ValueError("Ollama returned an invalid response.")
 
         return response_text.strip()
 

@@ -47,10 +47,7 @@ async def upload_document(
     if suffix not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=(
-                "Unsupported document type. "
-                "Allowed types: PDF, DOCX, TXT."
-            ),
+            detail=("Unsupported document type. Allowed types: PDF, DOCX, TXT."),
         )
 
     contents = await file.read()
@@ -74,9 +71,12 @@ async def upload_document(
 
     try:
         with TemporaryDirectory() as temporary_directory:
-            temporary_path = Path(
-                temporary_directory,
-            ) / filename
+            temporary_path = (
+                Path(
+                    temporary_directory,
+                )
+                / filename
+            )
 
             temporary_path.write_bytes(contents)
 
@@ -107,8 +107,7 @@ async def upload_document(
         await db.commit()
 
         print(
-            "DOCUMENT PROCESSING ERROR: "
-            f"{type(exc).__name__}: {exc}",
+            f"DOCUMENT PROCESSING ERROR: {type(exc).__name__}: {exc}",
         )
 
         raise HTTPException(

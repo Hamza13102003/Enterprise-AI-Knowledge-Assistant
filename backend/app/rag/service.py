@@ -17,9 +17,7 @@ class RAGService:
     Orchestrates retrieval-augmented generation.
     """
 
-    FALLBACK_ANSWER = (
-        "The information is not available in the provided documents."
-    )
+    FALLBACK_ANSWER = "The information is not available in the provided documents."
 
     def __init__(
         self,
@@ -76,9 +74,7 @@ class RAGService:
         # ---------------------------------------------------------
         # 2. Retrieval confidence
         # ---------------------------------------------------------
-        confidence = self.retriever.calculate_retrieval_confidence(
-            chunks
-        )
+        confidence = self.retriever.calculate_retrieval_confidence(chunks)
 
         logger.info(
             "RAG retrieval completed | "
@@ -148,8 +144,7 @@ class RAGService:
             llm_time = time.perf_counter() - llm_start
 
             logger.exception(
-                "RAG LLM generation failed | "
-                "user_id=%s llm_time=%.3fs",
+                "RAG LLM generation failed | user_id=%s llm_time=%.3fs",
                 user_id,
                 llm_time,
             )

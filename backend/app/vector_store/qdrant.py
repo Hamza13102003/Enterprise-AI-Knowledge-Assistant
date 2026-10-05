@@ -35,10 +35,7 @@ class QdrantService:
         """
         collections = await self.client.get_collections()
 
-        collection_names = {
-            collection.name
-            for collection in collections.collections
-        }
+        collection_names = {collection.name for collection in collections.collections}
 
         if self.COLLECTION_NAME not in collection_names:
             await self.client.create_collection(

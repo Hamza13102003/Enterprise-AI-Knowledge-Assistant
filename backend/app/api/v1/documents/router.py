@@ -80,8 +80,7 @@ async def delete_document(
         await db.rollback()
 
         print(
-            "DOCUMENT DELETE ERROR: "
-            f"{type(exc).__name__}: {exc}",
+            f"DOCUMENT DELETE ERROR: {type(exc).__name__}: {exc}",
         )
 
         raise HTTPException(
