@@ -20,49 +20,10 @@ import {
   uploadDocument,
 } from './services/documents'
 import type { DocumentItem } from './services/documents'
-import { queryRAG } from './services/rag'
-import type { RAGResponse } from './services/rag'
-
-interface User {
-  id: string
-  email: string
-  full_name: string
-  role: string
-  is_active: boolean
-  last_login: string | null
-  created_at: string
-  updated_at: string
-}
-
-type Screen =
-  | 'login'
-  | 'register'
-  | 'dashboard'
-  | 'documents'
-  | 'assistant'
-
-const navigationItems = [
-  {
-    label: 'Dashboard',
-    icon: '⌂',
-    screen: 'dashboard' as Screen,
-  },
-  {
-    label: 'Documents',
-    icon: '▤',
-    screen: 'documents' as Screen,
-  },
-  {
-    label: 'AI Assistant',
-    icon: '✦',
-    screen: 'assistant' as Screen,
-  },
-  {
-    label: 'Settings',
-    icon: '⚙',
-    screen: 'dashboard' as Screen,
-  },
-]
+import { Sidebar } from './components/Sidebar'
+import AssistantPage from './pages/Assistant'
+import SettingsPage from './pages/Settings'
+import type { Screen, User } from './types'
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) {
@@ -82,41 +43,6 @@ function formatDate(value: string): string {
     month: 'short',
     day: 'numeric',
   })
-}
-
-function formatAssistantAnswer(answer: string): string {
-  let cleaned = answer
-    .replace(/\\-/g, '-')
-    .replace(/^#{1,6}\s+/gm, '')
-    .trim()
-
-  if (cleaned.startsWith('- ')) {
-    cleaned = cleaned.slice(2)
-  }
-
-  const items = cleaned
-    .split(/\s+-\s+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-
-  if (items.length > 1) {
-    return items.map((item) => `• ${item}`).join('\n')
-  }
-
-  return cleaned
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-
-  if (parts.length === 0) {
-    return 'U'
-  }
-
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
 }
 
 interface DashboardProps {
@@ -547,306 +473,6 @@ function DocumentsPage({
   )
 }
 
-interface AssistantPageProps {
-  user: User
-  documents: DocumentItem[]
-  onNavigate: (screen: Screen) => void
-  onLogout: () => void
-}
-
-function AssistantPage({
-  user,
-  documents,
-  onNavigate,
-  onLogout,
-}: AssistantPageProps) {
-  const [query, setQuery] = useState('')
-  const [result, setResult] = useState<RAGResponse | null>(null)
-  const [isQuerying, setIsQuerying] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault()
-
-    const trimmedQuery = query.trim()
-
-    if (!trimmedQuery || isQuerying) {
-      return
-    }
-
-    setError('')
-    setIsQuerying(true)
-
-    try {
-      const response = await queryRAG({
-        query: trimmedQuery,
-        top_k: 5,
-      })
-
-      setResult(response)
-    } catch (queryError) {
-      setError(
-        queryError instanceof Error
-          ? queryError.message
-          : 'Unable to get an answer from the AI assistant.',
-      )
-    } finally {
-      setIsQuerying(false)
-    }
-  }
-
-  const clearConversation = () => {
-    setQuery('')
-    setResult(null)
-    setError('')
-  }
-
-  return (
-    <div className="app-shell">
-      <Sidebar
-        user={user}
-        activeScreen="assistant"
-        onNavigate={onNavigate}
-        onLogout={onLogout}
-      />
-
-      <main className="main-content">
-        <header className="topbar">
-          <div>
-            <span className="eyebrow">Workspace</span>
-            <h2>AI Assistant</h2>
-          </div>
-
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="help-button"
-              onClick={clearConversation}
-            >
-              Clear
-            </button>
-          </div>
-        </header>
-
-        <section className="dashboard">
-          <section className="welcome-card">
-            <div>
-              <span className="card-label">Private AI</span>
-
-              <h3>
-                Ask questions about
-                <br />
-                <span>your knowledge base.</span>
-              </h3>
-
-              <p>
-                The assistant retrieves relevant information from your
-                uploaded documents and uses it to generate a grounded
-                answer.
-              </p>
-            </div>
-
-            <div className="welcome-visual" aria-hidden="true">
-              <div className="visual-orbit orbit-one" />
-              <div className="visual-orbit orbit-two" />
-              <div className="visual-core">✦</div>
-            </div>
-          </section>
-
-          <section className="quick-start">
-            <div className="quick-start-content">
-              <span className="card-label">Ask the assistant</span>
-              <h3>
-                Search across {documents.length}{' '}
-                {documents.length === 1 ? 'document' : 'documents'}
-              </h3>
-              <p>
-                Ask a question and the RAG pipeline will retrieve the
-                most relevant knowledge before generating the answer.
-              </p>
-            </div>
-
-            <form
-              className="assistant-form"
-              onSubmit={handleSubmit}
-            >
-              <textarea
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Ask something about your uploaded documents..."
-                rows={4}
-                maxLength={5000}
-                disabled={isQuerying}
-              />
-
-              <div className="assistant-form-footer">
-                <span>{query.length}/5000</span>
-
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={!query.trim() || isQuerying}
-                >
-                  {isQuerying ? 'Thinking...' : 'Ask AI'}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          {error && (
-            <section className="dashboard-message error">
-              {error}
-            </section>
-          )}
-
-          {isQuerying && (
-            <section className="dashboard-message">
-              Searching your knowledge base and generating an answer...
-            </section>
-          )}
-
-          {result && !isQuerying && (
-            <>
-              <section className="assistant-answer">
-                <div className="section-heading">
-                  <div>
-                    <span className="card-label">Answer</span>
-                    <h3>AI response</h3>
-                  </div>
-                </div>
-
-                <div className="assistant-answer-content">
-                  {formatAssistantAnswer(result.answer)
-                    .split('\n')
-                    .map((line, index) => (
-                           <span key={`${line}-${index}`}>
-                              {line}
-                              <br />
-                            </span>
-                          ))}
-                </div>
-              </section>
-
-              <section className="quick-start">
-                <div className="quick-start-content">
-                  <span className="card-label">Sources</span>
-                  <h3>
-                    Retrieved knowledge ({result.sources.length})
-                  </h3>
-                  <p>
-                    These document chunks were retrieved from your
-                    private knowledge base for this answer.
-                  </p>
-                </div>
-
-                {result.sources.length === 0 ? (
-                  <div className="dashboard-message">
-                    No source chunks were returned.
-                  </div>
-                ) : (
-                  <div className="assistant-sources">
-                    {result.sources.map((source, index) => (
-                      <article
-                        className="assistant-source"
-                        key={source.chunk_id}
-                      >
-                        <div className="assistant-source-header">
-                          <strong>Source {index + 1}</strong>
-                          <span>
-                            Relevance: {source.score.toFixed(3)}
-                          </span>
-                        </div>
-
-                        <p>{source.content}</p>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-        </section>
-      </main>
-    </div>
-  )
-}
-
-interface SidebarProps {
-  user: User
-  activeScreen: Screen
-  onNavigate: (screen: Screen) => void
-  onLogout: () => void
-}
-
-function Sidebar({
-  user,
-  activeScreen,
-  onNavigate,
-  onLogout,
-}: SidebarProps) {
-  return (
-    <aside className="sidebar">
-      <div className="brand">
-        <div className="brand-mark">AI</div>
-        <div>
-          <h1>Knowledge Assistant</h1>
-          <span>Enterprise AI</span>
-        </div>
-      </div>
-
-      <nav className="sidebar-nav" aria-label="Main navigation">
-        <span className="nav-section-title">Workspace</span>
-
-        {navigationItems.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className={`nav-item ${
-              item.screen === activeScreen ? 'active' : ''
-            }`}
-            onClick={() => onNavigate(item.screen)}
-          >
-            <span className="nav-icon" aria-hidden="true">
-              {item.icon}
-            </span>
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
-
-      <div className="sidebar-bottom">
-        <div className="system-status">
-          <span className="status-dot" />
-          <div>
-            <strong>System ready</strong>
-            <span>AI services connected</span>
-          </div>
-        </div>
-
-        <div className="user-card">
-          <div className="avatar">{getInitials(user.full_name)}</div>
-
-          <div className="user-info">
-            <strong>{user.full_name}</strong>
-            <span>{user.email}</span>
-          </div>
-
-          <button
-            type="button"
-            className="logout-button"
-            aria-label="Logout"
-            onClick={onLogout}
-          >
-            ↪
-          </button>
-        </div>
-      </div>
-    </aside>
-  )
-}
-
 function App() {
   const [screen, setScreen] = useState<Screen>('login')
   const [user, setUser] = useState<User | null>(null)
@@ -1007,6 +633,16 @@ function App() {
       <AssistantPage
         user={user}
         documents={documents}
+        onNavigate={setScreen}
+        onLogout={handleLogout}
+      />
+    )
+  }
+
+  if (screen === 'settings') {
+    return (
+      <SettingsPage
+        user={user}
         onNavigate={setScreen}
         onLogout={handleLogout}
       />

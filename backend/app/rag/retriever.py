@@ -55,8 +55,7 @@ class RAGRetriever:
         relevant_results = [
             result
             for result in results
-            if result.score >= settings.rag_relevance_threshold
-            and self._has_valid_payload(result)
+            if result.score >= settings.rag_relevance_threshold and self._has_valid_payload(result)
         ]
 
         # Highest-scoring evidence first.
@@ -79,9 +78,7 @@ class RAGRetriever:
 
             seen_chunk_ids.add(chunk_id)
 
-            chunks.append(
-                self._convert_result(result)
-            )
+            chunks.append(self._convert_result(result))
 
         return chunks
 
@@ -104,9 +101,7 @@ class RAGRetriever:
         )
 
         return all(
-            key in payload
-            and payload[key] is not None
-            and str(payload[key]).strip()
+            key in payload and payload[key] is not None and str(payload[key]).strip()
             for key in required_keys
         )
 
@@ -121,11 +116,17 @@ class RAGRetriever:
 
         payload = result.payload or {}
 
+        page_number = payload.get("page_number")
+        chunk_index = payload.get("chunk_index")
+
         return RetrievedChunk(
             chunk_id=str(payload["chunk_id"]),
             document_id=str(payload["document_id"]),
             content=str(payload["content"]).strip(),
             score=float(result.score),
+            filename=payload.get("filename"),
+            page_number=int(page_number) if page_number is not None else None,
+            chunk_index=int(chunk_index) if chunk_index is not None else None,
         )
 
     @staticmethod
@@ -142,7 +143,4 @@ class RAGRetriever:
         if not chunks:
             return 0.0
 
-        return max(
-            chunk.score
-            for chunk in chunks
-        )
+        return max(chunk.score for chunk in chunks)

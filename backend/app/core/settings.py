@@ -30,11 +30,18 @@ class Settings(BaseSettings):
 
     ollama_temperature: float = 0.0
     ollama_top_p: float = 0.9
-    ollama_num_predict: int = 256
+    ollama_num_predict: int = 512
+    ollama_num_ctx: int = 4096
     ollama_timeout: float = 120.0
 
-    rag_retrieval_threshold: float = 0.70
+    # Single similarity threshold used by Qdrant search and the retriever.
     rag_relevance_threshold: float = 0.72
+
+    # Comma-separated list of allowed frontend origins.
+    cors_origins: str = "http://localhost:5173"
+
+    # Maximum accepted upload size in megabytes.
+    max_upload_mb: int = 20
 
     log_level: str
 
@@ -42,7 +49,16 @@ class Settings(BaseSettings):
         env_file=Path(__file__).resolve().parents[2] / ".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        extra="ignore",
     )
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
 
 
 @lru_cache

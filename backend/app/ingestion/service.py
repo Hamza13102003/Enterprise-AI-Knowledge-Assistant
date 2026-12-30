@@ -46,12 +46,15 @@ class DocumentIngestionService:
         if not chunks:
             return 0
 
-        chunk_payloads = [
+        chunk_payloads: list[dict[str, object]] = [
             {
                 "id": uuid4(),
                 "document_id": document_id,
                 "uploaded_by": uploaded_by,
                 "content": chunk.text,
+                "filename": chunk.document_filename,
+                "page_number": chunk.page_number,
+                "chunk_index": chunk.chunk_index,
             }
             for chunk in chunks
         ]

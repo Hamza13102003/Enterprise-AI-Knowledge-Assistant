@@ -15,6 +15,7 @@ router = APIRouter()
 router.include_router(login_router)
 router.include_router(me_router)
 
+
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,

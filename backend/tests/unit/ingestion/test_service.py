@@ -64,9 +64,7 @@ async def test_ingest_indexes_document_chunks(
     indexed_chunks = indexer.index_chunks.await_args.args[0]
 
     assert len(indexed_chunks) == 1
-    assert indexed_chunks[0]["content"] == (
-        "Enterprise AI knowledge assistant content."
-    )
+    assert indexed_chunks[0]["content"] == ("Enterprise AI knowledge assistant content.")
     assert indexed_chunks[0]["document_id"] == document_id
     assert indexed_chunks[0]["uploaded_by"] == uploaded_by
     assert indexed_chunks[0]["id"]
@@ -100,3 +98,38 @@ async def test_ingest_rejects_unsupported_file_type(
         )
 
     indexer.index_chunks.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_ingest_keeps_filename_and_page_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    file_path = tmp_path / "handbook.pdf"
+    file_path.write_bytes(b"%PDF-fake")
+
+    extracted_document = ExtractedDocument(
+        filename="handbook.pdf",
+        content_type="application/pdf",
+        pages=[
+            DocumentPage(page_number=1, text="First page text."),
+            DocumentPage(page_number=2, text="Second page text."),
+        ],
+    )
+
+    monkeypatch.setattr(
+        "app.ingestion.service.extract_pdf",
+        lambda path: extracted_document,
+    )
+
+    indexer = AsyncMock()
+
+    service = DocumentIngestionService(chunker=TextChunker(), indexer=indexer)
+
+    await service.ingest(file_path, document_id=uuid4(), uploaded_by=uuid4())
+
+    payloads = indexer.index_chunks.await_args.args[0]
+
+    assert [p["filename"] for p in payloads] == ["handbook.pdf", "handbook.pdf"]
+    assert [p["page_number"] for p in payloads] == [1, 2]
+    assert [p["chunk_index"] for p in payloads] == [0, 1]

@@ -239,10 +239,7 @@ def test_upload_rejects_unsupported_file_type() -> None:
 
         body = response.json()
 
-        assert (
-            body["detail"]
-            == "Unsupported document type. Allowed types: PDF, DOCX, TXT."
-        )
+        assert body["detail"] == "Unsupported document type. Allowed types: PDF, DOCX, TXT."
 
     finally:
         app.dependency_overrides.clear()

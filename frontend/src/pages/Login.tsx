@@ -44,16 +44,27 @@ function Login({ onLogin, onRegister }: LoginProps) {
 
   return (
     <div className="auth-page">
-      <div className="auth-brand">
-        <div className="brand-mark">AI</div>
-
-        <div>
-          <strong>Knowledge Assistant</strong>
-          <span>Enterprise AI</span>
-        </div>
-      </div>
-
       <main className="auth-container">
+        <section className="auth-pitch">
+          <div className="auth-brand">
+            <div className="brand-mark">AI</div>
+
+            <div>
+              <strong>Knowledge Assistant</strong>
+              <span>Enterprise AI</span>
+            </div>
+          </div>
+
+          <div className="auth-pitch-body">
+            <h2>Find the answer in your own files.</h2>
+            <p>Upload your documents, ask in plain language, and see the exact page each answer came from.</p>
+          </div>
+
+          <p className="auth-pitch-note">
+            Private. Runs on your own server.
+          </p>
+        </section>
+
         <section className="auth-card">
           <div className="auth-header">
             <span className="auth-eyebrow">Welcome back</span>
@@ -116,10 +127,6 @@ function Login({ onLogin, onRegister }: LoginProps) {
             Create an account
           </button>
         </section>
-
-        <p className="auth-footer">
-          Private enterprise knowledge • AI-powered search • RAG
-        </p>
       </main>
     </div>
   )
