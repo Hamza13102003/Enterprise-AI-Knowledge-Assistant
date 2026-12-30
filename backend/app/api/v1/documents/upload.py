@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -8,11 +9,14 @@ from app.api.dependencies import get_current_user
 from app.api.v1.documents.dependencies import (
     get_document_ingestion_service,
 )
+from app.core.settings import settings
 from app.database.models.user import User
 from app.database.session import get_db_session
 from app.ingestion.service import DocumentIngestionService
 from app.repositories.document_repository import DocumentRepository
 from app.schemas.documents.upload import DocumentUploadResponse
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -50,7 +54,14 @@ async def upload_document(
             detail=("Unsupported document type. Allowed types: PDF, DOCX, TXT."),
         )
 
-    contents = await file.read()
+    # Read at most limit + 1 bytes so oversized files are rejected early.
+    contents = await file.read(settings.max_upload_bytes + 1)
+
+    if len(contents) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File is too large. Maximum size is {settings.max_upload_mb} MB.",
+        )
 
     if not contents:
         raise HTTPException(
@@ -106,8 +117,10 @@ async def upload_document(
         await repository.mark_failed(document)
         await db.commit()
 
-        print(
-            f"DOCUMENT PROCESSING ERROR: {type(exc).__name__}: {exc}",
+        logger.exception(
+            "Document processing failed | document_id=%s filename=%s",
+            document.id,
+            filename,
         )
 
         raise HTTPException(

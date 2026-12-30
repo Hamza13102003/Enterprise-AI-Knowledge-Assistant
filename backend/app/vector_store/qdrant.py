@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -8,12 +9,15 @@ from qdrant_client.models import (
     Filter,
     FilterSelector,
     MatchValue,
+    PayloadSchemaType,
     PointStruct,
     ScoredPoint,
     VectorParams,
 )
 
 from app.core.settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 class QdrantService:
@@ -28,11 +32,15 @@ class QdrantService:
             host=settings.qdrant_host,
             port=settings.qdrant_port,
         )
+        self._collection_ready = False
 
     async def ensure_collection(self) -> None:
         """
-        Create the document collection if it does not already exist.
+        Create the document collection (and payload indexes) once.
         """
+        if self._collection_ready:
+            return
+
         collections = await self.client.get_collections()
 
         collection_names = {collection.name for collection in collections.collections}
@@ -45,6 +53,22 @@ class QdrantService:
                     distance=Distance.COSINE,
                 ),
             )
+
+        for field_name in ("uploaded_by", "document_id"):
+            try:
+                await self.client.create_payload_index(
+                    collection_name=self.COLLECTION_NAME,
+                    field_name=field_name,
+                    field_schema=PayloadSchemaType.KEYWORD,
+                )
+            except Exception:
+                logger.warning(
+                    "Could not create Qdrant payload index | field=%s",
+                    field_name,
+                    exc_info=True,
+                )
+
+        self._collection_ready = True
 
     async def upsert(
         self,
@@ -91,7 +115,7 @@ class QdrantService:
         *,
         user_id: UUID,
         limit: int = 5,
-        score_threshold: float = 0.50,
+        score_threshold: float | None = None,
     ) -> list[ScoredPoint]:
         """
         Search for the most similar document chunks belonging
@@ -115,7 +139,9 @@ class QdrantService:
             query=vector,
             query_filter=user_filter,
             limit=limit,
-            score_threshold=score_threshold,
+            score_threshold=(
+                settings.rag_relevance_threshold if score_threshold is None else score_threshold
+            ),
             with_payload=True,
         )
 

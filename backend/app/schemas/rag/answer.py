@@ -8,6 +8,9 @@ class RetrievedChunk(BaseModel):
     document_id: str
     content: str
     score: float
+    filename: str | None = None
+    page_number: int | None = None
+    chunk_index: int | None = None
 
 
 class RAGContext(BaseModel):

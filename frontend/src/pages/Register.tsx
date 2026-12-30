@@ -53,16 +53,27 @@ function Register({ onRegistered, onLogin }: RegisterProps) {
 
   return (
     <div className="auth-page">
-      <div className="auth-brand">
-        <div className="brand-mark">AI</div>
-
-        <div>
-          <strong>Knowledge Assistant</strong>
-          <span>Enterprise AI</span>
-        </div>
-      </div>
-
       <main className="auth-container">
+        <section className="auth-pitch">
+          <div className="auth-brand">
+            <div className="brand-mark">AI</div>
+
+            <div>
+              <strong>Knowledge Assistant</strong>
+              <span>Enterprise AI</span>
+            </div>
+          </div>
+
+          <div className="auth-pitch-body">
+            <h2>Start with one document.</h2>
+            <p>Create an account, upload a file and ask your first question in a minute.</p>
+          </div>
+
+          <p className="auth-pitch-note">
+            Private. Runs on your own server.
+          </p>
+        </section>
+
         <section className="auth-card">
           <div className="auth-header">
             <span className="auth-eyebrow">Get started</span>
@@ -157,10 +168,6 @@ function Register({ onRegistered, onLogin }: RegisterProps) {
             Back to sign in
           </button>
         </section>
-
-        <p className="auth-footer">
-          Your account will provide access to your own knowledge workspace.
-        </p>
       </main>
     </div>
   )

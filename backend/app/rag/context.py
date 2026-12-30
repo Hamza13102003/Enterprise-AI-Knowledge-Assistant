@@ -14,7 +14,8 @@ class RAGContextBuilder:
         """
         Assemble retrieved chunks into an LLM-ready evidence context.
 
-        Chunks are ordered by descending retrieval score.
+        Chunks are ordered by descending retrieval score. Each source is
+        labelled with its document name and page so the model can cite it.
         """
 
         if not chunks:
@@ -33,14 +34,12 @@ class RAGContextBuilder:
         context_parts: list[str] = []
 
         for index, chunk in enumerate(sorted_chunks, start=1):
-            context_parts.append(
-                f"[Source {index}]\n"
-                f"Document ID: {chunk.document_id}\n"
-                f"Chunk ID: {chunk.chunk_id}\n"
-                f"Retrieval Score: {chunk.score:.4f}\n"
-                f"Evidence:\n"
-                f"{chunk.content.strip()}"
-            )
+            header = f"[Source {index}] {chunk.filename or 'Unknown document'}"
+
+            if chunk.page_number is not None:
+                header += f" (page {chunk.page_number})"
+
+            context_parts.append(f"{header}\n{chunk.content.strip()}")
 
         return RAGContext(
             query=query,

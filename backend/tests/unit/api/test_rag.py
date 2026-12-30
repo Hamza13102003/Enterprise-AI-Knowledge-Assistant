@@ -47,9 +47,7 @@ def test_rag_query() -> None:
 
         assert body["success"] is True
         assert body["message"] == "RAG query completed successfully."
-        assert body["data"]["answer"] == (
-            "The company provides 20 days of annual leave."
-        )
+        assert body["data"]["answer"] == ("The company provides 20 days of annual leave.")
 
         mock_answer.assert_awaited_once_with(
             "What is the annual leave policy?",

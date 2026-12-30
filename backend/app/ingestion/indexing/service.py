@@ -43,6 +43,9 @@ class DocumentIndexingService:
                 "uploaded_by": str(chunk["uploaded_by"]),
                 "chunk_id": str(chunk["id"]),
                 "content": str(chunk["content"]),
+                "filename": chunk.get("filename"),
+                "page_number": chunk.get("page_number"),
+                "chunk_index": chunk.get("chunk_index"),
             }
 
             points.append(

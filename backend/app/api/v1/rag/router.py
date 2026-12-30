@@ -1,4 +1,9 @@
+import json
+from collections.abc import AsyncIterator
+from functools import lru_cache
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import get_current_user
 from app.database.models.user import User
@@ -19,9 +24,13 @@ router = APIRouter(
 )
 
 
+@lru_cache
 def create_rag_service() -> RAGService:
     """
-    Create the RAG service with its required dependencies.
+    Create the RAG service once and reuse it for every request.
+
+    Re-using the service keeps one Qdrant client alive instead of opening
+    a new connection for every question.
     """
     embedding_service = OllamaEmbeddingService()
     vector_store = QdrantService()
@@ -31,15 +40,11 @@ def create_rag_service() -> RAGService:
         vector_store=vector_store,
     )
 
-    context_builder = RAGContextBuilder()
-    prompt_builder = RAGPromptBuilder()
-    llm_service = OllamaLLMService()
-
     return RAGService(
         retriever=retriever,
-        context_builder=context_builder,
-        prompt_builder=prompt_builder,
-        llm_service=llm_service,
+        context_builder=RAGContextBuilder(),
+        prompt_builder=RAGPromptBuilder(),
+        llm_service=OllamaLLMService(),
     )
 
 
@@ -73,4 +78,32 @@ async def query_rag(
     return success_response(
         message="RAG query completed successfully.",
         data=result,
+    )
+
+
+@router.post("/query/stream")
+async def query_rag_stream(
+    payload: RAGQueryRequest,
+    current_user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """
+    Stream the RAG answer as Server-Sent Events (sources first, then tokens).
+    """
+    service = create_rag_service()
+
+    async def event_source() -> AsyncIterator[str]:
+        async for event in service.answer_stream(
+            payload.query,
+            user_id=current_user.id,
+            top_k=payload.top_k,
+        ):
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(
+        event_source(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )

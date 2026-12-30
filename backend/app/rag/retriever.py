@@ -116,11 +116,17 @@ class RAGRetriever:
 
         payload = result.payload or {}
 
+        page_number = payload.get("page_number")
+        chunk_index = payload.get("chunk_index")
+
         return RetrievedChunk(
             chunk_id=str(payload["chunk_id"]),
             document_id=str(payload["document_id"]),
             content=str(payload["content"]).strip(),
             score=float(result.score),
+            filename=payload.get("filename"),
+            page_number=int(page_number) if page_number is not None else None,
+            chunk_index=int(chunk_index) if chunk_index is not None else None,
         )
 
     @staticmethod

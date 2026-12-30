@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,6 +14,8 @@ from app.schemas.documents.list import (
     DocumentListResponse,
 )
 from app.vector_store.qdrant import QdrantService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/documents",
@@ -79,8 +82,9 @@ async def delete_document(
     except Exception as exc:
         await db.rollback()
 
-        print(
-            f"DOCUMENT DELETE ERROR: {type(exc).__name__}: {exc}",
+        logger.exception(
+            "Document deletion failed | document_id=%s",
+            document_id,
         )
 
         raise HTTPException(

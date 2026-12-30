@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from app.embeddings.ollama import OllamaEmbeddingService
 from app.ingestion.chunking.text_chunker import TextChunker
 from app.ingestion.indexing.service import DocumentIndexingService
@@ -5,6 +7,7 @@ from app.ingestion.service import DocumentIngestionService
 from app.vector_store.qdrant import QdrantService
 
 
+@lru_cache
 def get_document_ingestion_service() -> DocumentIngestionService:
     """Build the document ingestion service."""
     embedding_service = OllamaEmbeddingService()
